@@ -1,0 +1,42 @@
+require "securerandom"
+
+Vagrant.configure("2") do |config|
+
+  config.vm.define "smartkitap-test"
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider "docker" do |d|
+
+    d.name = "smartkitap-vagrant-test"
+    d.image = "smartkitap:ci-6"
+    d.has_ssh = false
+    d.remains_running = true
+    d.pull = false
+
+    d.ports = ["127.0.0.1:8841:8000"]
+
+    d.env = {
+      "SECRET_KEY" => SecureRandom.hex(32),
+      "DEBUG" => "False",
+      "ALLOWED_HOSTS" => "localhost,127.0.0.1",
+      "HTTPS_ENABLED" => "False",
+      "SQLITE_PATH" => "/data/db.sqlite3",
+      "MEDIA_ROOT" => "/data/media",
+      "PRIVATE_MEDIA_ROOT" => "/data/private_media"
+    }
+
+    d.create_args = [
+      "--memory=512m",
+      "--cpus=0.5"
+    ]
+
+    d.cmd = [
+      "/bin/sh", "-c",
+      "mkdir -p /data/media /data/private_media &&
+       python manage.py migrate --noinput &&
+       python manage.py collectstatic --noinput &&
+       exec gunicorn smartkitap.wsgi:application --bind 0.0.0.0:8000 --workers 1"
+    ]
+
+  end
+end

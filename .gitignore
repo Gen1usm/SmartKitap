@@ -31,3 +31,9 @@ artifacts/
 private_media/
 runserver.pid
 runserver.port
+
+# Vagrant local state
+.vagrant/
+
+# Editor backup files
+*~
